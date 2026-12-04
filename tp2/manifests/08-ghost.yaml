@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ghost
+  labels:
+    app: ghost
+spec:
+  nodeName: noeud-inexistant
+  containers:
+    - name: nginx
+      image: nginx:1.27

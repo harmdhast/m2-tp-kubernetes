@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer-host
+  labels:
+    app: writer-host
+spec:
+  volumes:
+    - name: data
+      hostPath:
+        path: /tmp/tp2-data
+        type: DirectoryOrCreate
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - while true; do echo "$(date) $(hostname)" >> /data/log.txt; sleep 5; done
+      volumeMounts:
+        - name: data
+          mountPath: /data

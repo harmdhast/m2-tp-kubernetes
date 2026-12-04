@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-intranet-files
+  labels:
+    app: intranet
+    component: files
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual-intranet
+  hostPath:
+    path: /tmp/pv-intranet-files
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: role
+              operator: In
+              values:
+                - storage
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-files
+  namespace: intranet
+  labels:
+    app: intranet
+    component: files
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual-intranet
+  resources:
+    requests:
+      storage: 500Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: files
+  namespace: intranet
+  labels:
+    app: intranet
+    component: files
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: intranet
+      component: files
+  template:
+    metadata:
+      labels:
+        app: intranet
+        component: files
+    spec:
+      nodeSelector:
+        role: storage
+      volumes:
+        - name: docs
+          persistentVolumeClaim:
+            claimName: pvc-files
+      containers:
+        - name: nginx
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            tcpSocket:
+              port: 80
+          volumeMounts:
+            - name: docs
+              mountPath: /usr/share/nginx/html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+  namespace: intranet
+  labels:
+    app: intranet
+    component: files
+spec:
+  type: ClusterIP
+  selector:
+    app: intranet
+    component: files
+  ports:
+    - port: 80
+      targetPort: 80

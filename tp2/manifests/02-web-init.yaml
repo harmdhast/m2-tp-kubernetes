@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-init
+  labels:
+    app: web-init
+spec:
+  volumes:
+    - name: html
+      emptyDir: {}
+  initContainers:
+    - name: init
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - sleep 5; echo "<h1>Bienvenue sur l'intranet</h1>" > /work/index.html
+        # Échec : remplacer la ligne ci-dessus par
+        # - sleep 5; echo "init en échec"; exit 1
+      volumeMounts:
+        - name: html
+          mountPath: /work
+  containers:
+    - name: web
+      image: nginx:1.27
+      ports:
+        - containerPort: 80
+      volumeMounts:
+        - name: html
+          mountPath: /usr/share/nginx/html
